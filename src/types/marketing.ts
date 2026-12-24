@@ -125,7 +125,7 @@ export interface MarketingHubData {
   settings: MarketingSettings;
 }
 
-export type MainTab = 'dashboard' | 'calendar' | 'blueprint' | 'settings';
+export type MainTab = 'dashboard' | 'calendar' | 'blueprint' | 'audit' | 'settings';
 export type BlueprintSubTab = 'facebook' | 'email' | 'whatsapp' | 'reviews';
 
 export function calcEngagementRate(engagement: number, reach: number): number {

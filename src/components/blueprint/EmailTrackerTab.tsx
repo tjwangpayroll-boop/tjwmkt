@@ -15,6 +15,7 @@ import {
   createId,
   formatMonthLabel,
 } from '../../types/marketing';
+import { safeExternalUrl } from '../../types/auth';
 import { exportEmailToCsv, mapRowsToEmail } from '../../lib/spreadsheet';
 import { ImportModal } from '../ImportModal';
 
@@ -22,6 +23,8 @@ interface EmailTrackerTabProps {
   entries: EmailEntry[];
   audienceCount: number;
   targetMarkets: string[];
+  canEditContent?: boolean;
+  canImportCsv?: boolean;
   onUpdateAudienceCount: (count: number) => void;
   onAddEntry: (entry: EmailEntry) => void;
   onUpdateEntry: (entry: EmailEntry) => void;
@@ -64,6 +67,8 @@ export const EmailTrackerTab: React.FC<EmailTrackerTabProps> = ({
   entries,
   audienceCount,
   targetMarkets,
+  canEditContent = true,
+  canImportCsv = true,
   onUpdateAudienceCount,
   onAddEntry,
   onUpdateEntry,
@@ -169,7 +174,7 @@ export const EmailTrackerTab: React.FC<EmailTrackerTabProps> = ({
         <div className="p-4">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-medium text-slate-500">Email Audience (MailChimp)</span>
-            {!isEditingAudience && (
+            {canEditContent && !isEditingAudience && (
               <button
                 type="button"
                 onClick={() => {
@@ -182,7 +187,7 @@ export const EmailTrackerTab: React.FC<EmailTrackerTabProps> = ({
               </button>
             )}
           </div>
-          {isEditingAudience ? (
+          {canEditContent && isEditingAudience ? (
             <div className="mt-2 flex items-center gap-1.5">
               <input
                 type="number"
@@ -244,14 +249,16 @@ export const EmailTrackerTab: React.FC<EmailTrackerTabProps> = ({
           {entries.length} MailChimp campaign records
         </p>
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setIsImportOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors whitespace-nowrap"
-          >
-            <Upload className="h-3.5 w-3.5" />
-            Import CSV / Excel
-          </button>
+          {canImportCsv && (
+            <button
+              type="button"
+              onClick={() => setIsImportOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors whitespace-nowrap"
+            >
+              <Upload className="h-3.5 w-3.5" />
+              Import CSV / Excel
+            </button>
+          )}
           <button
             type="button"
             onClick={() => exportEmailToCsv(sortedEntries)}
@@ -260,19 +267,21 @@ export const EmailTrackerTab: React.FC<EmailTrackerTabProps> = ({
             <Download className="h-3.5 w-3.5" />
             Export CSV
           </button>
-          <button
-            type="button"
-            onClick={openAddForm}
-            className="inline-flex items-center gap-1.5 rounded-md bg-[#0F294A] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#163A66] transition-colors whitespace-nowrap"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            Add Email Campaign
-          </button>
+          {canEditContent && (
+            <button
+              type="button"
+              onClick={openAddForm}
+              className="inline-flex items-center gap-1.5 rounded-md bg-[#0F294A] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#163A66] transition-colors whitespace-nowrap"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Add Email Campaign
+            </button>
+          )}
         </div>
       </div>
 
       {/* Add / Edit Inline Panel */}
-      {isFormOpen && (
+      {canEditContent && isFormOpen && (
         <form
           onSubmit={handleSaveForm}
           className="rounded-lg border border-slate-200 bg-white p-5 space-y-4"
@@ -506,24 +515,27 @@ export const EmailTrackerTab: React.FC<EmailTrackerTabProps> = ({
                     Engagement %
                   </th>
                   <th className="px-3 py-3 font-medium min-w-[180px]">Enquiry / Lead Notes</th>
-                  <th className="px-4 py-3 text-right font-medium whitespace-nowrap">Actions</th>
+                  {canEditContent && (
+                    <th className="px-4 py-3 text-right font-medium whitespace-nowrap">Actions</th>
+                  )}
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {sortedEntries.map((entry) => {
                   const rate = calcEngagementRate(entry.engagements, entry.reach);
+                  const safeLink = safeExternalUrl(entry.link);
                   return (
                     <tr key={entry.id} className="hover:bg-slate-50/70 transition-colors">
                       <td className="px-4 py-3 align-top">
                         <div className="font-medium text-slate-900">{entry.topic}</div>
-                        {entry.link && (
+                        {safeLink && (
                           <a
-                            href={entry.link}
+                            href={safeLink}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="mt-0.5 inline-flex items-center gap-1 text-[11px] text-[#1D5B9B] hover:underline"
                           >
-                            <span className="max-w-[180px] truncate">{entry.link}</span>
+                            <span className="max-w-[180px] truncate">{safeLink}</span>
                             <ExternalLink className="h-3 w-3 shrink-0" />
                           </a>
                         )}
@@ -560,48 +572,50 @@ export const EmailTrackerTab: React.FC<EmailTrackerTabProps> = ({
                         )}
                         <span>{entry.enquiryNotes || '—'}</span>
                       </td>
-                      <td className="px-4 py-3 align-top text-right whitespace-nowrap">
-                        {confirmDeleteId === entry.id ? (
-                          <div className="inline-flex items-center gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                onDeleteEntry(entry.id);
-                                setConfirmDeleteId(null);
-                              }}
-                              className="rounded bg-red-600 px-2 py-1 text-[11px] font-medium text-white hover:bg-red-700"
-                            >
-                              Delete
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setConfirmDeleteId(null)}
-                              className="rounded border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-600"
-                            >
-                              Cancel
-                            </button>
-                          </div>
-                        ) : (
-                          <div className="inline-flex items-center gap-1">
-                            <button
-                              type="button"
-                              onClick={() => openEditForm(entry)}
-                              className="rounded p-1.5 text-slate-400 hover:bg-slate-100 hover:text-[#0F294A]"
-                              aria-label={`Edit ${entry.topic}`}
-                            >
-                              <Pencil className="h-3.5 w-3.5" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setConfirmDeleteId(entry.id)}
-                              className="rounded p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
-                              aria-label={`Delete ${entry.topic}`}
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </button>
-                          </div>
-                        )}
-                      </td>
+                      {canEditContent && (
+                        <td className="px-4 py-3 align-top text-right whitespace-nowrap">
+                          {confirmDeleteId === entry.id ? (
+                            <div className="inline-flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  onDeleteEntry(entry.id);
+                                  setConfirmDeleteId(null);
+                                }}
+                                className="rounded bg-red-600 px-2 py-1 text-[11px] font-medium text-white hover:bg-red-700"
+                              >
+                                Delete
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteId(null)}
+                                className="rounded border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-600"
+                              >
+                                Cancel
+                              </button>
+                            </div>
+                          ) : (
+                            <div className="inline-flex items-center gap-1">
+                              <button
+                                type="button"
+                                onClick={() => openEditForm(entry)}
+                                className="rounded p-1.5 text-slate-400 hover:bg-slate-100 hover:text-[#0F294A]"
+                                aria-label={`Edit ${entry.topic}`}
+                              >
+                                <Pencil className="h-3.5 w-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteId(entry.id)}
+                                className="rounded p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                                aria-label={`Delete ${entry.topic}`}
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                          )}
+                        </td>
+                      )}
                     </tr>
                   );
                 })}
@@ -611,45 +625,47 @@ export const EmailTrackerTab: React.FC<EmailTrackerTabProps> = ({
         )}
       </div>
 
-      <ImportModal
-        isOpen={isImportOpen}
-        title="Email (MailChimp) Tracker"
-        expectedColumns={[
-          'Topic',
-          'Link',
-          'Date',
-          'Goal',
-          'Target Market',
-          'USP',
-          'Time Frame',
-          'Reach',
-          'Engagements',
-          'Enquiry Count',
-          'Enquiry/Lead Notes',
-        ]}
-        templateFilename="tjw-email-mailchimp-template.csv"
-        templateSampleRow={[
-          'Form E & EA Compliance Guide 2027',
-          'https://tjwang.com.my/insights/form-ea',
-          '2027-01-14',
-          'Drive payroll advisory leads',
-          'Sdn Bhd',
-          'Avoid LHDN late filing penalties',
-          'Jan 2027',
-          '1405',
-          '590',
-          '6',
-          '6 HR managers requested payroll quotation',
-        ]}
-        onClose={() => setIsImportOpen(false)}
-        onImportRows={(rows, mode) => {
-          const mapped = mapRowsToEmail(rows, targetMarkets[0] || 'Sdn Bhd');
-          if (mapped.length > 0) {
-            onImportEntries(mapped, mode);
-          }
-          return { importedCount: mapped.length };
-        }}
-      />
+      {canImportCsv && (
+        <ImportModal
+          isOpen={isImportOpen}
+          title="Email (MailChimp) Tracker"
+          expectedColumns={[
+            'Topic',
+            'Link',
+            'Date',
+            'Goal',
+            'Target Market',
+            'USP',
+            'Time Frame',
+            'Reach',
+            'Engagements',
+            'Enquiry Count',
+            'Enquiry/Lead Notes',
+          ]}
+          templateFilename="tjw-email-mailchimp-template.csv"
+          templateSampleRow={[
+            'Form E & EA Compliance Guide 2027',
+            'https://tjwang.com.my/insights/form-ea',
+            '2027-01-14',
+            'Drive payroll advisory leads',
+            'Sdn Bhd',
+            'Avoid LHDN late filing penalties',
+            'Jan 2027',
+            '1405',
+            '590',
+            '6',
+            '6 HR managers requested payroll quotation',
+          ]}
+          onClose={() => setIsImportOpen(false)}
+          onImportRows={(rows, mode) => {
+            const mapped = mapRowsToEmail(rows, targetMarkets[0] || 'Sdn Bhd');
+            if (mapped.length > 0) {
+              onImportEntries(mapped, mode);
+            }
+            return { importedCount: mapped.length };
+          }}
+        />
+      )}
     </div>
   );
 };

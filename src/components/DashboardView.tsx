@@ -23,6 +23,7 @@ import {
 
 interface DashboardViewProps {
   data: MarketingHubData;
+  canEditContent?: boolean;
   onNavigateTab: (tab: MainTab, blueprintSubTab?: BlueprintSubTab) => void;
   onOpenAddPost: () => void;
 }
@@ -59,6 +60,7 @@ function getStatusTextClass(status: string): string {
 
 export const DashboardView: React.FC<DashboardViewProps> = ({
   data,
+  canEditContent = true,
   onNavigateTab,
   onOpenAddPost,
 }) => {
@@ -501,13 +503,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <p className="mt-1 text-xs text-slate-500">
               Schedule your next tax reminder, e-Invoice guide, or company update to see it here.
             </p>
-            <button
-              type="button"
-              onClick={onOpenAddPost}
-              className="mt-4 rounded-md bg-[#0F294A] px-4 py-2 text-xs font-medium text-white hover:bg-[#163A66] transition-colors"
-            >
-              Add First Post
-            </button>
+            {canEditContent && (
+              <button
+                type="button"
+                onClick={onOpenAddPost}
+                className="mt-4 rounded-md bg-[#0F294A] px-4 py-2 text-xs font-medium text-white hover:bg-[#163A66] transition-colors"
+              >
+                Add First Post
+              </button>
+            )}
           </div>
         ) : (
           <div className="overflow-x-auto">

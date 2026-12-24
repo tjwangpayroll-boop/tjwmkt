@@ -29,6 +29,7 @@ interface MonthlyCalendarGridProps {
   onPlanWishingPost: (holiday: JohorHoliday) => void;
   onOpenAddCustomHoliday: () => void;
   onDeleteCustomHoliday: (id: string) => void;
+  canEditContent?: boolean;
 }
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -118,6 +119,7 @@ export const MonthlyCalendarGrid: React.FC<MonthlyCalendarGridProps> = ({
   onPlanWishingPost,
   onOpenAddCustomHoliday,
   onDeleteCustomHoliday,
+  canEditContent = true,
 }) => {
   // Build Monday-first calendar cells for the active month
   const calendarCells = useMemo(() => {
@@ -235,14 +237,16 @@ export const MonthlyCalendarGrid: React.FC<MonthlyCalendarGridProps> = ({
               </span>
             </label>
 
-            <button
-              type="button"
-              onClick={onOpenAddCustomHoliday}
-              className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-[#0F294A] hover:bg-slate-50 transition-colors whitespace-nowrap"
-            >
-              <CalendarPlus className="h-3.5 w-3.5" />
-              Add Custom Holiday / Festival
-            </button>
+            {canEditContent && (
+              <button
+                type="button"
+                onClick={onOpenAddCustomHoliday}
+                className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-[#0F294A] hover:bg-slate-50 transition-colors whitespace-nowrap"
+              >
+                <CalendarPlus className="h-3.5 w-3.5" />
+                Add Custom Holiday / Festival
+              </button>
+            )}
           </div>
         </div>
 
@@ -320,15 +324,17 @@ export const MonthlyCalendarGrid: React.FC<MonthlyCalendarGridProps> = ({
                       >
                         {cell.dayNumber}
                       </span>
-                      <button
-                        type="button"
-                        onClick={() => onAddPostOnDate(cell.dateIso!)}
-                        className="rounded p-0.5 text-slate-400 hover:bg-slate-200/70 hover:text-[#0F294A] transition-colors"
-                        title={`Add post on ${cell.dateIso}`}
-                        aria-label={`Add post on ${cell.dateIso}`}
-                      >
-                        <Plus className="h-3 w-3" />
-                      </button>
+                      {canEditContent && (
+                        <button
+                          type="button"
+                          onClick={() => onAddPostOnDate(cell.dateIso!)}
+                          className="rounded p-0.5 text-slate-400 hover:bg-slate-200/70 hover:text-[#0F294A] transition-colors"
+                          title={`Add post on ${cell.dateIso}`}
+                          aria-label={`Add post on ${cell.dateIso}`}
+                        >
+                          <Plus className="h-3 w-3" />
+                        </button>
+                      )}
                     </div>
 
                     <div className="mt-1.5 space-y-1.5">
@@ -347,54 +353,79 @@ export const MonthlyCalendarGrid: React.FC<MonthlyCalendarGridProps> = ({
                               >
                                 {holiday.name}
                               </span>
-                              <div className="flex shrink-0 items-center gap-0.5">
-                                <button
-                                  type="button"
-                                  onClick={() => onPlanWishingPost(holiday)}
-                                  className={`rounded px-1 py-0.5 text-[10px] font-semibold transition-colors whitespace-nowrap ${styles.button}`}
-                                  title={`Plan Facebook wishing post for ${holiday.name}`}
-                                  aria-label={`Plan Facebook wishing post for ${holiday.name}`}
-                                >
-                                  + FB
-                                </button>
-                                {holiday.isCustom && (
+                              {canEditContent && (
+                                <div className="flex shrink-0 items-center gap-0.5">
                                   <button
                                     type="button"
-                                    onClick={() => onDeleteCustomHoliday(holiday.id)}
-                                    className="rounded p-0.5 text-amber-700/70 hover:bg-red-100 hover:text-red-700 transition-colors"
-                                    title={`Remove custom holiday ${holiday.name}`}
-                                    aria-label={`Remove custom holiday ${holiday.name}`}
+                                    onClick={() => onPlanWishingPost(holiday)}
+                                    className={`rounded px-1 py-0.5 text-[10px] font-semibold transition-colors whitespace-nowrap ${styles.button}`}
+                                    title={`Plan Facebook wishing post for ${holiday.name}`}
+                                    aria-label={`Plan Facebook wishing post for ${holiday.name}`}
                                   >
-                                    <Trash2 className="h-2.5 w-2.5" />
+                                    + FB
                                   </button>
-                                )}
-                              </div>
+                                  {holiday.isCustom && (
+                                    <button
+                                      type="button"
+                                      onClick={() => onDeleteCustomHoliday(holiday.id)}
+                                      className="rounded p-0.5 text-amber-700/70 hover:bg-red-100 hover:text-red-700 transition-colors"
+                                      title={`Remove custom holiday ${holiday.name}`}
+                                      aria-label={`Remove custom holiday ${holiday.name}`}
+                                    >
+                                      <Trash2 className="h-2.5 w-2.5" />
+                                    </button>
+                                  )}
+                                </div>
+                              )}
                             </div>
                           </div>
                         );
                       })}
 
                       {/* Content Calendar Posts (Imported CSV + User Planned) */}
-                      {dayPosts.map((post) => (
-                        <button
-                          key={post.id}
-                          type="button"
-                          onClick={() => onEditPost(post)}
-                          className="block w-full rounded border border-slate-200 bg-slate-50/90 px-2 py-1.5 text-left hover:border-[#1D5B9B] hover:bg-white transition-colors"
-                        >
-                          <div className="truncate text-[11px] font-medium text-[#0F294A]">
-                            {post.topic}
+                      {dayPosts.map((post) =>
+                        canEditContent ? (
+                          <button
+                            key={post.id}
+                            type="button"
+                            onClick={() => onEditPost(post)}
+                            className="block w-full rounded border border-slate-200 bg-slate-50/90 px-2 py-1.5 text-left hover:border-[#1D5B9B] hover:bg-white transition-colors"
+                          >
+                            <div className="truncate text-[11px] font-medium text-[#0F294A]">
+                              {post.topic}
+                            </div>
+                            <div className="mt-0.5 flex items-center justify-between gap-1 text-[10px] text-slate-500">
+                              <span className="truncate">
+                                {post.pic || post.criteria || 'Post'}
+                              </span>
+                              <span
+                                className={`shrink-0 font-medium ${statusColorClass(post.status)}`}
+                              >
+                                {post.status}
+                              </span>
+                            </div>
+                          </button>
+                        ) : (
+                          <div
+                            key={post.id}
+                            className="block w-full rounded border border-slate-200 bg-slate-50/90 px-2 py-1.5 text-left"
+                          >
+                            <div className="truncate text-[11px] font-medium text-[#0F294A]">
+                              {post.topic}
+                            </div>
+                            <div className="mt-0.5 flex items-center justify-between gap-1 text-[10px] text-slate-500">
+                              <span className="truncate">
+                                {post.pic || post.criteria || 'Post'}
+                              </span>
+                              <span
+                                className={`shrink-0 font-medium ${statusColorClass(post.status)}`}
+                              >
+                                {post.status}
+                              </span>
+                            </div>
                           </div>
-                          <div className="mt-0.5 flex items-center justify-between gap-1 text-[10px] text-slate-500">
-                            <span className="truncate">{post.pic || post.criteria || 'Post'}</span>
-                            <span
-                              className={`shrink-0 font-medium ${statusColorClass(post.status)}`}
-                            >
-                              {post.status}
-                            </span>
-                          </div>
-                        </button>
-                      ))}
+                        )
+                      )}
                     </div>
                   </>
                 )}
@@ -467,14 +498,16 @@ export const MonthlyCalendarGrid: React.FC<MonthlyCalendarGridProps> = ({
                     </button>
 
                     <div className="shrink-0 flex flex-col items-end gap-1">
-                      <button
-                        type="button"
-                        onClick={() => onPlanWishingPost(holiday)}
-                        className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-[#0F294A] hover:border-[#1D5B9B] hover:bg-[#0F294A] hover:text-white transition-colors whitespace-nowrap"
-                      >
-                        <Plus className="h-3 w-3" />
-                        Plan FB Post
-                      </button>
+                      {canEditContent && (
+                        <button
+                          type="button"
+                          onClick={() => onPlanWishingPost(holiday)}
+                          className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-[#0F294A] hover:border-[#1D5B9B] hover:bg-[#0F294A] hover:text-white transition-colors whitespace-nowrap"
+                        >
+                          <Plus className="h-3 w-3" />
+                          Plan FB Post
+                        </button>
+                      )}
                       {alreadyPlanned && (
                         <span className="inline-flex items-center gap-1 text-[10px] font-medium text-emerald-700">
                           <CheckCircle2 className="h-3 w-3" />
@@ -489,16 +522,18 @@ export const MonthlyCalendarGrid: React.FC<MonthlyCalendarGridProps> = ({
           </ul>
         )}
 
-        <div className="border-t border-slate-200 bg-slate-50/70 px-4 py-3">
-          <button
-            type="button"
-            onClick={onOpenAddCustomHoliday}
-            className="flex w-full items-center justify-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-[#0F294A] hover:bg-slate-50 transition-colors"
-          >
-            <CalendarPlus className="h-3.5 w-3.5" />
-            + Add Custom Holiday / Festival
-          </button>
-        </div>
+        {canEditContent && (
+          <div className="border-t border-slate-200 bg-slate-50/70 px-4 py-3">
+            <button
+              type="button"
+              onClick={onOpenAddCustomHoliday}
+              className="flex w-full items-center justify-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-[#0F294A] hover:bg-slate-50 transition-colors"
+            >
+              <CalendarPlus className="h-3.5 w-3.5" />
+              + Add Custom Holiday / Festival
+            </button>
+          </div>
+        )}
       </aside>
     </div>
   );

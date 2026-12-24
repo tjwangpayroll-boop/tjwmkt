@@ -11,6 +11,8 @@ import { ImportModal } from '../ImportModal';
 
 interface GoogleReviewsTabProps {
   entries: GoogleReviewEntry[];
+  canEditContent?: boolean;
+  canImportCsv?: boolean;
   onAddEntry: (entry: GoogleReviewEntry) => void;
   onUpdateEntry: (entry: GoogleReviewEntry) => void;
   onDeleteEntry: (id: string) => void;
@@ -48,6 +50,8 @@ function replyStatusColor(status: ReviewReplyStatus): string {
 
 export const GoogleReviewsTab: React.FC<GoogleReviewsTabProps> = ({
   entries,
+  canEditContent = true,
+  canImportCsv = true,
   onAddEntry,
   onUpdateEntry,
   onDeleteEntry,
@@ -160,14 +164,16 @@ export const GoogleReviewsTab: React.FC<GoogleReviewsTabProps> = ({
           {entries.length} Google Business Profile reviews tracked
         </p>
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setIsImportOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors whitespace-nowrap"
-          >
-            <Upload className="h-3.5 w-3.5" />
-            Import CSV / Excel
-          </button>
+          {canImportCsv && (
+            <button
+              type="button"
+              onClick={() => setIsImportOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors whitespace-nowrap"
+            >
+              <Upload className="h-3.5 w-3.5" />
+              Import CSV / Excel
+            </button>
+          )}
           <button
             type="button"
             onClick={() => exportReviewsToCsv(sortedEntries)}
@@ -176,19 +182,21 @@ export const GoogleReviewsTab: React.FC<GoogleReviewsTabProps> = ({
             <Download className="h-3.5 w-3.5" />
             Export CSV
           </button>
-          <button
-            type="button"
-            onClick={openAddForm}
-            className="inline-flex items-center gap-1.5 rounded-md bg-[#0F294A] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#163A66] transition-colors whitespace-nowrap"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            Add Review
-          </button>
+          {canEditContent && (
+            <button
+              type="button"
+              onClick={openAddForm}
+              className="inline-flex items-center gap-1.5 rounded-md bg-[#0F294A] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#163A66] transition-colors whitespace-nowrap"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Add Review
+            </button>
+          )}
         </div>
       </div>
 
       {/* Add / Edit Inline Panel */}
-      {isFormOpen && (
+      {canEditContent && isFormOpen && (
         <form
           onSubmit={handleSaveForm}
           className="rounded-lg border border-slate-200 bg-white p-5 space-y-4"
@@ -325,7 +333,9 @@ export const GoogleReviewsTab: React.FC<GoogleReviewsTabProps> = ({
                   <th className="px-3 py-3 font-medium whitespace-nowrap">Rating</th>
                   <th className="px-3 py-3 font-medium min-w-[260px]">Review Summary</th>
                   <th className="px-3 py-3 font-medium whitespace-nowrap">Reply Status</th>
-                  <th className="px-4 py-3 text-right font-medium whitespace-nowrap">Actions</th>
+                  {canEditContent && (
+                    <th className="px-4 py-3 text-right font-medium whitespace-nowrap">Actions</th>
+                  )}
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -360,68 +370,76 @@ export const GoogleReviewsTab: React.FC<GoogleReviewsTabProps> = ({
                       {entry.reviewSummary || '—'}
                     </td>
                     <td className="px-3 py-3 whitespace-nowrap align-top">
-                      <select
-                        aria-label={`Reply status for ${entry.reviewerName}`}
-                        value={entry.replyStatus}
-                        onChange={(e) =>
-                          onUpdateEntry({
-                            ...entry,
-                            replyStatus: e.target.value as ReviewReplyStatus,
-                          })
-                        }
-                        className={`rounded border border-transparent bg-transparent py-0.5 text-xs font-medium hover:border-slate-200 focus:border-[#1D5B9B] focus:bg-white focus:outline-none cursor-pointer ${replyStatusColor(
-                          entry.replyStatus
-                        )}`}
-                      >
-                        {ALL_REPLY_STATUSES.map((st) => (
-                          <option key={st} value={st} className="text-slate-800">
-                            {st}
-                          </option>
-                        ))}
-                      </select>
-                    </td>
-                    <td className="px-4 py-3 text-right whitespace-nowrap align-top">
-                      {confirmDeleteId === entry.id ? (
-                        <div className="inline-flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              onDeleteEntry(entry.id);
-                              setConfirmDeleteId(null);
-                            }}
-                            className="rounded bg-red-600 px-2 py-1 text-[11px] font-medium text-white hover:bg-red-700"
-                          >
-                            Delete
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setConfirmDeleteId(null)}
-                            className="rounded border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-600"
-                          >
-                            Cancel
-                          </button>
-                        </div>
+                      {canEditContent ? (
+                        <select
+                          aria-label={`Reply status for ${entry.reviewerName}`}
+                          value={entry.replyStatus}
+                          onChange={(e) =>
+                            onUpdateEntry({
+                              ...entry,
+                              replyStatus: e.target.value as ReviewReplyStatus,
+                            })
+                          }
+                          className={`rounded border border-transparent bg-transparent py-0.5 text-xs font-medium hover:border-slate-200 focus:border-[#1D5B9B] focus:bg-white focus:outline-none cursor-pointer ${replyStatusColor(
+                            entry.replyStatus
+                          )}`}
+                        >
+                          {ALL_REPLY_STATUSES.map((st) => (
+                            <option key={st} value={st} className="text-slate-800">
+                              {st}
+                            </option>
+                          ))}
+                        </select>
                       ) : (
-                        <div className="inline-flex items-center gap-1">
-                          <button
-                            type="button"
-                            onClick={() => openEditForm(entry)}
-                            className="rounded p-1.5 text-slate-400 hover:bg-slate-100 hover:text-[#0F294A]"
-                            aria-label={`Edit review by ${entry.reviewerName}`}
-                          >
-                            <Pencil className="h-3.5 w-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setConfirmDeleteId(entry.id)}
-                            className="rounded p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
-                            aria-label={`Delete review by ${entry.reviewerName}`}
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
+                        <span className={`text-xs font-medium ${replyStatusColor(entry.replyStatus)}`}>
+                          {entry.replyStatus}
+                        </span>
                       )}
                     </td>
+                    {canEditContent && (
+                      <td className="px-4 py-3 text-right whitespace-nowrap align-top">
+                        {confirmDeleteId === entry.id ? (
+                          <div className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                onDeleteEntry(entry.id);
+                                setConfirmDeleteId(null);
+                              }}
+                              className="rounded bg-red-600 px-2 py-1 text-[11px] font-medium text-white hover:bg-red-700"
+                            >
+                              Delete
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteId(null)}
+                              className="rounded border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-600"
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        ) : (
+                          <div className="inline-flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => openEditForm(entry)}
+                              className="rounded p-1.5 text-slate-400 hover:bg-slate-100 hover:text-[#0F294A]"
+                              aria-label={`Edit review by ${entry.reviewerName}`}
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteId(entry.id)}
+                              className="rounded p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                              aria-label={`Delete review by ${entry.reviewerName}`}
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        )}
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>
@@ -430,27 +448,29 @@ export const GoogleReviewsTab: React.FC<GoogleReviewsTabProps> = ({
         )}
       </div>
 
-      <ImportModal
-        isOpen={isImportOpen}
-        title="Google Reviews Tracker"
-        expectedColumns={['Date', 'Reviewer Name', 'Rating', 'Review Summary', 'Reply Status']}
-        templateFilename="tjw-google-reviews-template.csv"
-        templateSampleRow={[
-          '2027-01-10',
-          'David Wong',
-          '5',
-          'Professional corporate secretarial and tax filing guidance.',
-          'Pending',
-        ]}
-        onClose={() => setIsImportOpen(false)}
-        onImportRows={(rows, mode) => {
-          const mapped = mapRowsToReviews(rows);
-          if (mapped.length > 0) {
-            onImportEntries(mapped, mode);
-          }
-          return { importedCount: mapped.length };
-        }}
-      />
+      {canImportCsv && (
+        <ImportModal
+          isOpen={isImportOpen}
+          title="Google Reviews Tracker"
+          expectedColumns={['Date', 'Reviewer Name', 'Rating', 'Review Summary', 'Reply Status']}
+          templateFilename="tjw-google-reviews-template.csv"
+          templateSampleRow={[
+            '2027-01-10',
+            'David Wong',
+            '5',
+            'Professional corporate secretarial and tax filing guidance.',
+            'Pending',
+          ]}
+          onClose={() => setIsImportOpen(false)}
+          onImportRows={(rows, mode) => {
+            const mapped = mapRowsToReviews(rows);
+            if (mapped.length > 0) {
+              onImportEntries(mapped, mode);
+            }
+            return { importedCount: mapped.length };
+          }}
+        />
+      )}
     </div>
   );
 };

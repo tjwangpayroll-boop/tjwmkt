@@ -7,6 +7,8 @@ import { ImportModal } from '../ImportModal';
 interface WhatsAppTrackerTabProps {
   entries: WhatsAppEntry[];
   baselineMembers: number;
+  canEditContent?: boolean;
+  canImportCsv?: boolean;
   onUpdateBaselineMembers: (count: number) => void;
   onAddEntry: (entry: WhatsAppEntry) => void;
   onUpdateEntry: (entry: WhatsAppEntry) => void;
@@ -25,6 +27,8 @@ interface WhatsAppFormState {
 export const WhatsAppTrackerTab: React.FC<WhatsAppTrackerTabProps> = ({
   entries,
   baselineMembers,
+  canEditContent = true,
+  canImportCsv = true,
   onUpdateBaselineMembers,
   onAddEntry,
   onUpdateEntry,
@@ -123,7 +127,7 @@ export const WhatsAppTrackerTab: React.FC<WhatsAppTrackerTabProps> = ({
             <span className="text-xs font-medium text-slate-500">
               WhatsApp Community Members
             </span>
-            {!isEditingMembers && (
+            {canEditContent && !isEditingMembers && (
               <button
                 type="button"
                 onClick={() => {
@@ -136,7 +140,7 @@ export const WhatsAppTrackerTab: React.FC<WhatsAppTrackerTabProps> = ({
               </button>
             )}
           </div>
-          {isEditingMembers ? (
+          {canEditContent && isEditingMembers ? (
             <div className="mt-2 flex items-center gap-1.5">
               <input
                 type="number"
@@ -191,14 +195,16 @@ export const WhatsAppTrackerTab: React.FC<WhatsAppTrackerTabProps> = ({
           {entries.length} WhatsApp Community broadcasts
         </p>
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setIsImportOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors whitespace-nowrap"
-          >
-            <Upload className="h-3.5 w-3.5" />
-            Import CSV / Excel
-          </button>
+          {canImportCsv && (
+            <button
+              type="button"
+              onClick={() => setIsImportOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors whitespace-nowrap"
+            >
+              <Upload className="h-3.5 w-3.5" />
+              Import CSV / Excel
+            </button>
+          )}
           <button
             type="button"
             onClick={() => exportWhatsAppToCsv(sortedEntries)}
@@ -207,19 +213,21 @@ export const WhatsAppTrackerTab: React.FC<WhatsAppTrackerTabProps> = ({
             <Download className="h-3.5 w-3.5" />
             Export CSV
           </button>
-          <button
-            type="button"
-            onClick={openAddForm}
-            className="inline-flex items-center gap-1.5 rounded-md bg-[#0F294A] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#163A66] transition-colors whitespace-nowrap"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            Add Broadcast
-          </button>
+          {canEditContent && (
+            <button
+              type="button"
+              onClick={openAddForm}
+              className="inline-flex items-center gap-1.5 rounded-md bg-[#0F294A] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#163A66] transition-colors whitespace-nowrap"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Add Broadcast
+            </button>
+          )}
         </div>
       </div>
 
       {/* Add / Edit Inline Panel */}
-      {isFormOpen && (
+      {canEditContent && isFormOpen && (
         <form
           onSubmit={handleSaveForm}
           className="rounded-lg border border-slate-200 bg-white p-5 space-y-4"
@@ -350,7 +358,9 @@ export const WhatsAppTrackerTab: React.FC<WhatsAppTrackerTabProps> = ({
                     Enquiry Count
                   </th>
                   <th className="px-3 py-3 font-medium min-w-[240px]">Company / Lead Notes</th>
-                  <th className="px-4 py-3 text-right font-medium whitespace-nowrap">Actions</th>
+                  {canEditContent && (
+                    <th className="px-4 py-3 text-right font-medium whitespace-nowrap">Actions</th>
+                  )}
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -367,48 +377,50 @@ export const WhatsAppTrackerTab: React.FC<WhatsAppTrackerTabProps> = ({
                       {entry.enquiryCount.toLocaleString()}
                     </td>
                     <td className="px-3 py-3 text-slate-600">{entry.leadNotes || '—'}</td>
-                    <td className="px-4 py-3 text-right whitespace-nowrap">
-                      {confirmDeleteId === entry.id ? (
-                        <div className="inline-flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              onDeleteEntry(entry.id);
-                              setConfirmDeleteId(null);
-                            }}
-                            className="rounded bg-red-600 px-2 py-1 text-[11px] font-medium text-white hover:bg-red-700"
-                          >
-                            Delete
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setConfirmDeleteId(null)}
-                            className="rounded border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-600"
-                          >
-                            Cancel
-                          </button>
-                        </div>
-                      ) : (
-                        <div className="inline-flex items-center gap-1">
-                          <button
-                            type="button"
-                            onClick={() => openEditForm(entry)}
-                            className="rounded p-1.5 text-slate-400 hover:bg-slate-100 hover:text-[#0F294A]"
-                            aria-label={`Edit ${entry.topic}`}
-                          >
-                            <Pencil className="h-3.5 w-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setConfirmDeleteId(entry.id)}
-                            className="rounded p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
-                            aria-label={`Delete ${entry.topic}`}
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
-                      )}
-                    </td>
+                    {canEditContent && (
+                      <td className="px-4 py-3 text-right whitespace-nowrap">
+                        {confirmDeleteId === entry.id ? (
+                          <div className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                onDeleteEntry(entry.id);
+                                setConfirmDeleteId(null);
+                              }}
+                              className="rounded bg-red-600 px-2 py-1 text-[11px] font-medium text-white hover:bg-red-700"
+                            >
+                              Delete
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteId(null)}
+                              className="rounded border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-600"
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        ) : (
+                          <div className="inline-flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => openEditForm(entry)}
+                              className="rounded p-1.5 text-slate-400 hover:bg-slate-100 hover:text-[#0F294A]"
+                              aria-label={`Edit ${entry.topic}`}
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteId(entry.id)}
+                              className="rounded p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                              aria-label={`Delete ${entry.topic}`}
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        )}
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>
@@ -417,33 +429,35 @@ export const WhatsAppTrackerTab: React.FC<WhatsAppTrackerTabProps> = ({
         )}
       </div>
 
-      <ImportModal
-        isOpen={isImportOpen}
-        title="WhatsApp Community Tracker"
-        expectedColumns={[
-          'Topic',
-          'Date',
-          'Community Members',
-          'Enquiry Count',
-          'Company/Lead Notes',
-        ]}
-        templateFilename="tjw-whatsapp-template.csv"
-        templateSampleRow={[
-          '2027 Statutory Filing Calendar PDF',
-          '2027-01-07',
-          '248',
-          '7',
-          '4 Sdn Bhd directors asked about annual audit scheduling',
-        ]}
-        onClose={() => setIsImportOpen(false)}
-        onImportRows={(rows, mode) => {
-          const mapped = mapRowsToWhatsApp(rows, baselineMembers);
-          if (mapped.length > 0) {
-            onImportEntries(mapped, mode);
-          }
-          return { importedCount: mapped.length };
-        }}
-      />
+      {canImportCsv && (
+        <ImportModal
+          isOpen={isImportOpen}
+          title="WhatsApp Community Tracker"
+          expectedColumns={[
+            'Topic',
+            'Date',
+            'Community Members',
+            'Enquiry Count',
+            'Company/Lead Notes',
+          ]}
+          templateFilename="tjw-whatsapp-template.csv"
+          templateSampleRow={[
+            '2027 Statutory Filing Calendar PDF',
+            '2027-01-07',
+            '248',
+            '7',
+            '4 Sdn Bhd directors asked about annual audit scheduling',
+          ]}
+          onClose={() => setIsImportOpen(false)}
+          onImportRows={(rows, mode) => {
+            const mapped = mapRowsToWhatsApp(rows, baselineMembers);
+            if (mapped.length > 0) {
+              onImportEntries(mapped, mode);
+            }
+            return { importedCount: mapped.length };
+          }}
+        />
+      )}
     </div>
   );
 };

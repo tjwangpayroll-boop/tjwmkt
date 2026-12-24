@@ -22,6 +22,7 @@ import {
   MarketingSettings,
   PostStatus,
 } from '../types/marketing';
+import { safeExternalUrl } from '../types/auth';
 import { JOHOR_HOLIDAYS_2026_2027, subtractDaysIso } from '../data/johorHolidays';
 import { exportPostsToCsv, mapRowsToPosts } from '../lib/spreadsheet';
 import { ImportModal } from './ImportModal';
@@ -33,6 +34,8 @@ interface ContentCalendarViewProps {
   posts: ContentPost[];
   customHolidays: JohorHoliday[];
   settings: MarketingSettings;
+  canEditContent?: boolean;
+  canImportCsv?: boolean;
   onAddPost: (post: ContentPost) => void;
   onUpdatePost: (post: ContentPost) => void;
   onDeletePost: (id: string) => void;
@@ -82,6 +85,8 @@ export const ContentCalendarView: React.FC<ContentCalendarViewProps> = ({
   posts,
   customHolidays,
   settings,
+  canEditContent = true,
+  canImportCsv = true,
   onAddPost,
   onUpdatePost,
   onDeletePost,
@@ -201,6 +206,7 @@ export const ContentCalendarView: React.FC<ContentCalendarViewProps> = ({
   };
 
   const handleToggleChannelDirectly = (post: ContentPost, channel: ChannelKey) => {
+    if (!canEditContent) return;
     const exists = post.channels.includes(channel);
     const nextChannels = exists
       ? post.channels.filter((c) => c !== channel)
@@ -209,6 +215,7 @@ export const ContentCalendarView: React.FC<ContentCalendarViewProps> = ({
   };
 
   const startInlineEdit = (post: ContentPost) => {
+    if (!canEditContent) return;
     setConfirmDeleteId(null);
     setInlineEditId(post.id);
     setInlineDraft({ ...post, channels: [...post.channels] });
@@ -371,14 +378,16 @@ export const ContentCalendarView: React.FC<ContentCalendarViewProps> = ({
             </button>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setIsImportModalOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors whitespace-nowrap"
-          >
-            <Upload className="h-3.5 w-3.5" />
-            Import
-          </button>
+          {canImportCsv && (
+            <button
+              type="button"
+              onClick={() => setIsImportModalOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors whitespace-nowrap"
+            >
+              <Upload className="h-3.5 w-3.5" />
+              Import
+            </button>
+          )}
 
           <button
             type="button"
@@ -389,14 +398,16 @@ export const ContentCalendarView: React.FC<ContentCalendarViewProps> = ({
             Export CSV
           </button>
 
-          <button
-            type="button"
-            onClick={() => openAddModal()}
-            className="inline-flex items-center gap-1.5 rounded-md bg-[#0F294A] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#163A66] transition-colors whitespace-nowrap"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            Add Post
-          </button>
+          {canEditContent && (
+            <button
+              type="button"
+              onClick={() => openAddModal()}
+              className="inline-flex items-center gap-1.5 rounded-md bg-[#0F294A] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#163A66] transition-colors whitespace-nowrap"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Add Post
+            </button>
+          )}
         </div>
       </div>
 
@@ -551,6 +562,7 @@ export const ContentCalendarView: React.FC<ContentCalendarViewProps> = ({
           onPlanWishingPost={openPlanWishingPostModal}
           onOpenAddCustomHoliday={() => setIsCustomHolidayModalOpen(true)}
           onDeleteCustomHoliday={onDeleteCustomHoliday}
+          canEditContent={canEditContent}
         />
       ) : (
         <div className="rounded-lg border border-slate-200 bg-white overflow-hidden">
@@ -572,13 +584,15 @@ export const ContentCalendarView: React.FC<ContentCalendarViewProps> = ({
                     Clear Filters
                   </button>
                 )}
-                <button
-                  type="button"
-                  onClick={() => openAddModal()}
-                  className="rounded-md bg-[#0F294A] px-4 py-2 text-xs font-medium text-white hover:bg-[#163A66] transition-colors"
-                >
-                  + Add Post
-                </button>
+                {canEditContent && (
+                  <button
+                    type="button"
+                    onClick={() => openAddModal()}
+                    className="rounded-md bg-[#0F294A] px-4 py-2 text-xs font-medium text-white hover:bg-[#163A66] transition-colors"
+                  >
+                    + Add Post
+                  </button>
+                )}
               </div>
             </div>
           ) : (
@@ -601,13 +615,18 @@ export const ContentCalendarView: React.FC<ContentCalendarViewProps> = ({
                     ))}
                     <th className="px-3 py-3 font-medium whitespace-nowrap">Status</th>
                     <th className="px-3 py-3 font-medium min-w-[160px]">Notes / Links</th>
-                    <th className="px-4 py-3 text-right font-medium whitespace-nowrap">Actions</th>
+                    {canEditContent && (
+                      <th className="px-4 py-3 text-right font-medium whitespace-nowrap">
+                        Actions
+                      </th>
+                    )}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {filteredPosts.map((post) => {
-                    const isEditing = inlineEditId === post.id && inlineDraft !== null;
-                    const noteUrl = extractUrl(post.notes);
+                    const isEditing =
+                      canEditContent && inlineEditId === post.id && inlineDraft !== null;
+                    const noteUrl = safeExternalUrl(extractUrl(post.notes) || '');
 
                     if (isEditing && inlineDraft) {
                       return (
@@ -756,32 +775,41 @@ export const ContentCalendarView: React.FC<ContentCalendarViewProps> = ({
                                 type="checkbox"
                                 aria-label={`${post.topic} - ${ch}`}
                                 checked={checked}
+                                disabled={!canEditContent}
                                 onChange={() => handleToggleChannelDirectly(post, ch)}
-                                className="h-3.5 w-3.5 rounded border-slate-300 accent-[#0F294A] cursor-pointer"
+                                className={`h-3.5 w-3.5 rounded border-slate-300 accent-[#0F294A] ${
+                                  canEditContent ? 'cursor-pointer' : 'cursor-default opacity-75'
+                                }`}
                               />
                             </td>
                           );
                         })}
                         <td className="px-3 py-3 whitespace-nowrap">
-                          <select
-                            aria-label={`Status for ${post.topic}`}
-                            value={post.status}
-                            onChange={(e) =>
-                              onUpdatePost({
-                                ...post,
-                                status: e.target.value as PostStatus,
-                              })
-                            }
-                            className={`rounded border border-transparent bg-transparent py-0.5 pr-1 text-xs font-medium hover:border-slate-200 focus:border-[#1D5B9B] focus:bg-white focus:outline-none cursor-pointer ${statusColorClass(
-                              post.status
-                            )}`}
-                          >
-                            {ALL_POST_STATUSES.map((st) => (
-                              <option key={st} value={st} className="text-slate-800">
-                                {st}
-                              </option>
-                            ))}
-                          </select>
+                          {canEditContent ? (
+                            <select
+                              aria-label={`Status for ${post.topic}`}
+                              value={post.status}
+                              onChange={(e) =>
+                                onUpdatePost({
+                                  ...post,
+                                  status: e.target.value as PostStatus,
+                                })
+                              }
+                              className={`rounded border border-transparent bg-transparent py-0.5 pr-1 text-xs font-medium hover:border-slate-200 focus:border-[#1D5B9B] focus:bg-white focus:outline-none cursor-pointer ${statusColorClass(
+                                post.status
+                              )}`}
+                            >
+                              {ALL_POST_STATUSES.map((st) => (
+                                <option key={st} value={st} className="text-slate-800">
+                                  {st}
+                                </option>
+                              ))}
+                            </select>
+                          ) : (
+                            <span className={`text-xs font-medium ${statusColorClass(post.status)}`}>
+                              {post.status}
+                            </span>
+                          )}
                         </td>
                         <td className="px-3 py-3 text-slate-500">
                           <div className="flex items-center gap-1.5 max-w-[210px]">
@@ -801,50 +829,52 @@ export const ContentCalendarView: React.FC<ContentCalendarViewProps> = ({
                             )}
                           </div>
                         </td>
-                        <td className="px-4 py-3 text-right whitespace-nowrap">
-                          {confirmDeleteId === post.id ? (
-                            <div className="inline-flex items-center gap-1.5">
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  onDeletePost(post.id);
-                                  setConfirmDeleteId(null);
-                                }}
-                                className="rounded bg-red-600 px-2 py-1 text-[11px] font-medium text-white hover:bg-red-700"
-                              >
-                                Delete
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setConfirmDeleteId(null)}
-                                className="rounded border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-600 hover:bg-slate-50"
-                              >
-                                Cancel
-                              </button>
-                            </div>
-                          ) : (
-                            <div className="inline-flex items-center gap-1">
-                              <button
-                                type="button"
-                                onClick={() => startInlineEdit(post)}
-                                className="rounded p-1.5 text-slate-400 hover:bg-slate-100 hover:text-[#0F294A] transition-colors"
-                                aria-label={`Edit ${post.topic}`}
-                                title="Inline edit"
-                              >
-                                <Pencil className="h-3.5 w-3.5" />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setConfirmDeleteId(post.id)}
-                                className="rounded p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600 transition-colors"
-                                aria-label={`Delete ${post.topic}`}
-                                title="Delete post"
-                              >
-                                <Trash2 className="h-3.5 w-3.5" />
-                              </button>
-                            </div>
-                          )}
-                        </td>
+                        {canEditContent && (
+                          <td className="px-4 py-3 text-right whitespace-nowrap">
+                            {confirmDeleteId === post.id ? (
+                              <div className="inline-flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    onDeletePost(post.id);
+                                    setConfirmDeleteId(null);
+                                  }}
+                                  className="rounded bg-red-600 px-2 py-1 text-[11px] font-medium text-white hover:bg-red-700"
+                                >
+                                  Delete
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setConfirmDeleteId(null)}
+                                  className="rounded border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-600 hover:bg-slate-50"
+                                >
+                                  Cancel
+                                </button>
+                              </div>
+                            ) : (
+                              <div className="inline-flex items-center gap-1">
+                                <button
+                                  type="button"
+                                  onClick={() => startInlineEdit(post)}
+                                  className="rounded p-1.5 text-slate-400 hover:bg-slate-100 hover:text-[#0F294A] transition-colors"
+                                  aria-label={`Edit ${post.topic}`}
+                                  title="Inline edit"
+                                >
+                                  <Pencil className="h-3.5 w-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setConfirmDeleteId(post.id)}
+                                  className="rounded p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600 transition-colors"
+                                  aria-label={`Delete ${post.topic}`}
+                                  title="Delete post"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </button>
+                              </div>
+                            )}
+                          </td>
+                        )}
                       </tr>
                     );
                   })}
@@ -855,74 +885,80 @@ export const ContentCalendarView: React.FC<ContentCalendarViewProps> = ({
         </div>
       )}
 
-      <PostFormModal
-        isOpen={isPostModalOpen}
-        initialPost={editingModalPost}
-        prefillDraft={prefillDraft}
-        prefillHolidayDate={prefillHolidayDate}
-        defaultDate={modalDefaultDate}
-        settings={settings}
-        onClose={() => setIsPostModalOpen(false)}
-        onSave={handleSaveModal}
-      />
+      {canEditContent && (
+        <>
+          <PostFormModal
+            isOpen={isPostModalOpen}
+            initialPost={editingModalPost}
+            prefillDraft={prefillDraft}
+            prefillHolidayDate={prefillHolidayDate}
+            defaultDate={modalDefaultDate}
+            settings={settings}
+            onClose={() => setIsPostModalOpen(false)}
+            onSave={handleSaveModal}
+          />
 
-      <CustomHolidayModal
-        isOpen={isCustomHolidayModalOpen}
-        defaultDate={defaultCustomHolidayDate}
-        onClose={() => setIsCustomHolidayModalOpen(false)}
-        onSave={(holiday) => {
-          onAddCustomHoliday(holiday);
-          const [y, m] = holiday.date.split('-').map(Number);
-          if (!Number.isNaN(y) && !Number.isNaN(m)) {
-            setCalendarYear(y);
-            setCalendarMonthIndex(m - 1);
-          }
-        }}
-      />
+          <CustomHolidayModal
+            isOpen={isCustomHolidayModalOpen}
+            defaultDate={defaultCustomHolidayDate}
+            onClose={() => setIsCustomHolidayModalOpen(false)}
+            onSave={(holiday) => {
+              onAddCustomHoliday(holiday);
+              const [y, m] = holiday.date.split('-').map(Number);
+              if (!Number.isNaN(y) && !Number.isNaN(m)) {
+                setCalendarYear(y);
+                setCalendarMonthIndex(m - 1);
+              }
+            }}
+          />
+        </>
+      )}
 
-      <ImportModal
-        isOpen={isImportModalOpen}
-        title="Content Calendar"
-        expectedColumns={[
-          'Posting Date',
-          'Criteria',
-          'Topic',
-          'Assigned PIC',
-          'Email (MailChimp)',
-          'Facebook',
-          'WhatsApp',
-          'TJW Website',
-          'LinkedIn',
-          'Status',
-          'Notes/Links',
-        ]}
-        templateFilename="tjw-content-calendar-template.csv"
-        templateSampleRow={[
-          '2027-01-15',
-          'Tax Sharing',
-          'Form E & EA Submission Checklist 2027',
-          'Nurin',
-          'Yes',
-          'Yes',
-          'Yes',
-          'Yes',
-          'Yes',
-          'Planned',
-          'https://tjwang.com.my',
-        ]}
-        onClose={() => setIsImportModalOpen(false)}
-        onImportRows={(rows, mode) => {
-          const mapped = mapRowsToPosts(
-            rows,
-            settings.criteriaTags[0] || 'Useful info',
-            settings.pics[0] || 'Nurin'
-          );
-          if (mapped.length > 0) {
-            onImportPosts(mapped, mode);
-          }
-          return { importedCount: mapped.length };
-        }}
-      />
+      {canImportCsv && (
+        <ImportModal
+          isOpen={isImportModalOpen}
+          title="Content Calendar"
+          expectedColumns={[
+            'Posting Date',
+            'Criteria',
+            'Topic',
+            'Assigned PIC',
+            'Email (MailChimp)',
+            'Facebook',
+            'WhatsApp',
+            'TJW Website',
+            'LinkedIn',
+            'Status',
+            'Notes/Links',
+          ]}
+          templateFilename="tjw-content-calendar-template.csv"
+          templateSampleRow={[
+            '2027-01-15',
+            'Tax Sharing',
+            'Form E & EA Submission Checklist 2027',
+            'Nurin',
+            'Yes',
+            'Yes',
+            'Yes',
+            'Yes',
+            'Yes',
+            'Planned',
+            'https://tjwang.com.my',
+          ]}
+          onClose={() => setIsImportModalOpen(false)}
+          onImportRows={(rows, mode) => {
+            const mapped = mapRowsToPosts(
+              rows,
+              settings.criteriaTags[0] || 'Useful info',
+              settings.pics[0] || 'Nurin'
+            );
+            if (mapped.length > 0) {
+              onImportPosts(mapped, mode);
+            }
+            return { importedCount: mapped.length };
+          }}
+        />
+      )}
     </div>
   );
 };

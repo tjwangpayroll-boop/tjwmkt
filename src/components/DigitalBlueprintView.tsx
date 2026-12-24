@@ -15,6 +15,8 @@ import { GoogleReviewsTab } from './blueprint/GoogleReviewsTab';
 interface DigitalBlueprintViewProps {
   data: MarketingHubData;
   activeSubTab: BlueprintSubTab;
+  canEditContent?: boolean;
+  canImportCsv?: boolean;
   onChangeSubTab: (subTab: BlueprintSubTab) => void;
   onUpdateAudienceSetting: (
     field: 'facebookFollowers' | 'emailAudience' | 'whatsappMembers',
@@ -48,6 +50,8 @@ const SUB_TABS: Array<{ id: BlueprintSubTab; label: string }> = [
 export const DigitalBlueprintView: React.FC<DigitalBlueprintViewProps> = ({
   data,
   activeSubTab,
+  canEditContent = true,
+  canImportCsv = true,
   onChangeSubTab,
   onUpdateAudienceSetting,
   onAddFacebook,
@@ -112,6 +116,8 @@ export const DigitalBlueprintView: React.FC<DigitalBlueprintViewProps> = ({
         <FacebookTrackerTab
           entries={data.facebook}
           followerCount={data.settings.facebookFollowers}
+          canEditContent={canEditContent}
+          canImportCsv={canImportCsv}
           onUpdateFollowerCount={(val) => onUpdateAudienceSetting('facebookFollowers', val)}
           onAddEntry={onAddFacebook}
           onUpdateEntry={onUpdateFacebook}
@@ -125,6 +131,8 @@ export const DigitalBlueprintView: React.FC<DigitalBlueprintViewProps> = ({
           entries={data.email}
           audienceCount={data.settings.emailAudience}
           targetMarkets={data.settings.targetMarkets}
+          canEditContent={canEditContent}
+          canImportCsv={canImportCsv}
           onUpdateAudienceCount={(val) => onUpdateAudienceSetting('emailAudience', val)}
           onAddEntry={onAddEmail}
           onUpdateEntry={onUpdateEmail}
@@ -137,6 +145,8 @@ export const DigitalBlueprintView: React.FC<DigitalBlueprintViewProps> = ({
         <WhatsAppTrackerTab
           entries={data.whatsapp}
           baselineMembers={data.settings.whatsappMembers}
+          canEditContent={canEditContent}
+          canImportCsv={canImportCsv}
           onUpdateBaselineMembers={(val) => onUpdateAudienceSetting('whatsappMembers', val)}
           onAddEntry={onAddWhatsApp}
           onUpdateEntry={onUpdateWhatsApp}
@@ -148,6 +158,8 @@ export const DigitalBlueprintView: React.FC<DigitalBlueprintViewProps> = ({
       {activeSubTab === 'reviews' && (
         <GoogleReviewsTab
           entries={data.googleReviews}
+          canEditContent={canEditContent}
+          canImportCsv={canImportCsv}
           onAddEntry={onAddReview}
           onUpdateEntry={onUpdateReview}
           onDeleteEntry={onDeleteReview}
