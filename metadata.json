@@ -1,0 +1,6 @@
+{
+  "name": "TJW Marketing Hub",
+  "description": "Internal marketing operations, content calendar, and digital performance tracker for TJW Group.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
